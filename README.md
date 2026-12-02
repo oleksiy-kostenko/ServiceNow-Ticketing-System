@@ -161,3 +161,48 @@ Fix: I closed this ticket as a test and repeated the scenario using separate bro
 
 Real-world practice: MSP technicians keep sessions separate with different browser profiles, typically one per client tenant, and often use separate admin accounts for privileged tasks. This avoids acting as the wrong user or in the wrong client's environment
 <img width="453" height="653" alt="{90465B5D-2A48-48B2-9E1A-2F3EF5251058}" src="https://github.com/user-attachments/assets/45683831-c84b-4e67-9259-7c1bab30d863" />
+
+
+ this was the user error. So far we're setting up our lab, getting familiar with ServiceNow and such. Later in this lab, we'll make actual simulated tickets, this was just a simulation, and getting acostumed to the ITIL incident life cyctle.
+ 1-logged (portal) 2-assigned (to an L1,this case me) 3- triaged (scope + priority) 4-investigation (questions, error, theory) 5- fixed (remote session with end user permission) 6-verefied (with user feedback) 7- resolved (code+ notes of what happaned)  
+According to CompITA and ITIL troubleshooting standarts my trouble shooting methodology will follow this guide: 
+
+<img width="3720" height="5900" alt="image" src="https://github.com/user-attachments/assets/20501a12-8b01-45c1-8d89-a922e20e7352" />
+
+<img width="760" height="370" alt="image" src="https://github.com/user-attachments/assets/83e4a490-2d11-41b3-9389-4ef527409b0c" />
+
+<img width="556" height="3805" alt="image" src="https://github.com/user-attachments/assets/09865667-16d1-4e32-aa7a-5781eb7aaca0" />
+
+
+
+Next step: SLAs, Service Level Agreements. This is what MSPs are built on.
+
+An SLA is an agreement between a service provider and a customer (the client company) that the provider must uphold. It usually sets two targets: a response time (how fast we pick up the ticket) and a resolution time (how fast we fix it), depending on the priority. For example, a critical issue must get a response within X minutes.
+
+SLAs use schedules, which define when the SLA clock is allowed to run. We have 3 clients with different hours:
+
+The hotel runs 24/7, so if a ticket is opened at 2 AM and the SLA is 8h to resolve, the timer starts right away.
+The dental clinic is open Mon–Sat 09:00–19:00. If they open a ticket at 18:30, only 30 minutes count. The clock pauses at closing time and resumes at 09:00 the next day, until the ticket is resolved. If time runs out, the SLA is breached, and it keeps counting so you can see by how much.
+
+
+creating schedules so SLA agreements can be properly displayed.
+In this case we are creating the schedule for accounting firm we created previously. 
+<img width="1901" height="846" alt="{6D1E62ED-0F92-48E6-BF7B-41FB6FBF6AB1}" src="https://github.com/user-attachments/assets/afdf8887-54bd-4bed-8f65-b1c8631fe1eb" />
+checking if record has succefully been applied:
+
+<img width="1907" height="732" alt="{C704C9DF-7D36-4CB7-8CB9-3F4D387F3B94}" src="https://github.com/user-attachments/assets/2561329e-b1f9-43ef-9f32-140d2f0d56e1" />
+
+now i'll repeat this same process for the other companies we've created.
+
+setting it up for the clinic, since it works saturdays as well, i had to be more specific and correctly specify the working days.
+<img width="1886" height="610" alt="{D2EE4ED0-7197-427F-A2A4-AA951E240059}" src="https://github.com/user-attachments/assets/03440cde-d390-482d-8200-53869a2483ef" />
+
+setting up for the hotel, this is slightly different since it's open 24/7 their SLA agreement ticket
+<img width="1913" height="792" alt="{D51B6C3F-7462-4EC3-987A-9256A9AEA48C}" src="https://github.com/user-attachments/assets/cc8a3e01-cedb-492c-a424-08589d0d7cf0" />
+
+
+
+⏭️ Next: Step 8, SLA definitions Now to actual SLA set up.
+
+
+
