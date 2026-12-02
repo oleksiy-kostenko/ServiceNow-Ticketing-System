@@ -140,5 +140,24 @@ we always work by level urgency, then oldest ones.
 The queue is worked by priority (1–5, where 1 is critical), which ServiceNow calculates from impact × urgency. Within the same priority, I pick the ticket closest to breaching its SLA. In an MSP that isn't always the oldest, because each client has different SLA times. SLAs usually have two targets: response time and resolution time.
 <img width="1910" height="976" alt="{5224208A-9FF0-4FE2-80CF-A1C7C4497CEE}" src="https://github.com/user-attachments/assets/1ddf6120-0c21-4954-bc56-0358a16a471a" />
 
+while asigning to me i ran into this issue which turned out to be service's desk provisioning had put me in 2 groups at once causing this error.
+Removing me from said group fixed that error and allowed me to assign the ticket to myself.
+<img width="843" height="114" alt="image" src="https://github.com/user-attachments/assets/370a97ee-9397-423c-8aca-5923cfe10565" />
+
+ticket assgined.
+<img width="1920" height="789" alt="{F59BBE6A-F921-476C-86B6-32D9854DD255}" src="https://github.com/user-attachments/assets/cd5749e0-787a-470e-9c0b-56d4e37a10c0" />
+
+when opening the ticket this what we see, and i'll explain in detail, trying to follow ITIL standarts and proccedures, while documenting my process on how to trouble shoot this issue.
+
+<img width="1921" height="915" alt="{38DD39BD-ACC1-4F06-B6B4-1DEBE5D9E2F6}" src="https://github.com/user-attachments/assets/5c3b6724-39b6-4d75-8fb9-966f7aa23f77" />
+note: Compose → Work notes (yellow box): 🔒 "Only internal users can see work notes." This is for our team to tell what we/I checked, what i found, my thinking thinking
 
 
+First run, lesson learned: my technician reply was recorded under the caller's name (Ana). Cause: I was impersonating Ana in a tab that shared the same browser session (login cookies) as my technician session, so ServiceNow correctly logged the comment as her.
+
+Fix: I closed this ticket as a test and repeated the scenario using separate browsers: admin/impersonation in one, my L1 account in the other.
+
+
+
+Real-world practice: MSP technicians keep sessions separate with different browser profiles, typically one per client tenant, and often use separate admin accounts for privileged tasks. This avoids acting as the wrong user or in the wrong client's environment
+<img width="453" height="653" alt="{90465B5D-2A48-48B2-9E1A-2F3EF5251058}" src="https://github.com/user-attachments/assets/45683831-c84b-4e67-9259-7c1bab30d863" />
