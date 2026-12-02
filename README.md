@@ -55,3 +55,90 @@ Now why even bother changing the time zone? Simple. SLAs.
 In servicenow, each user that logs-in in the app, has their own specific time zone. This might sounds "obvious" but as part of the admin/IT help desk, our obligation are SLAs, (service level agreements) and to ensure we can addehere to their agreements and levels.
 This is the whole point of me changing the time zone to the correct one. With the wrong time zone, users could get tickets to early, or to late, and later on reports, it could show as breach of SLAs (untimely response of tickets like "we had an agrreement for this type of issue you need to respond within 1 hour and and so.
 <img width="1916" height="524" alt="{E02ABFC2-AA85-4705-A9BB-7D79A699D046}" src="https://github.com/user-attachments/assets/08c7dabe-f1b6-4f5e-829e-497256cb10f5" />
+
+Next step! Creating the users. The actual Users that will write the tickets, but before that
+Usually MSPs, use several channels of communication for the creation of tickets, and to a degree, automation to prevent issues popping up. What do i mean by this?
+-MSPs encourage the users to fill out forms and that will automatically create a ticket, providing more consist easier information.
+-The use of team chats, becoming popular for 365 users.
+-Calls, this is msotly done by small business and/or when issues are urgent. General rule : urgent = call not urgent= submit a ticket. 
+-emails : users will mail a IT department support mail, and that mail is automatically created as a ticket.
+-automation: Monitoring tools (RMM) watch client devices and create tickets automatically when something goes wrong, like a full disk or a failed backup, often before the user even notices.
+
+whislt creating the first user, (note: i'll create several users but i'll only use this one as proof of work since the rest is the same) i had to manually configure again the form layout, by adding company form into the form. 
+<img width="1914" height="614" alt="{5367145D-4066-4D5D-9F8D-90A547A3727E}" src="https://github.com/user-attachments/assets/abded3de-0860-4ade-b5c6-76951bdf313b" />
+
+
+**end result**
+I was looking back and got curious if it made a difference wheter properly capitalizing and adding propper accents would be necessary tahts when i learn that it is important. and why?=>
+One note i've learnt from this: It is important, when filling the information for the users, that we do it properly. What i mean by this is ATTENTION TO DETAIL. If we had the wrong or incorrect name or even missing accents or proper capitals on their names so if we were to sent an automatic email it would look like "Dear joao costa..." which just looks unprofessional.
+<img width="1917" height="720" alt="{CE6FD241-E7D6-43FC-AABE-0454D5746CF0}" src="https://github.com/user-attachments/assets/ba8d9cd5-8375-441e-a80f-b4c588e7552e" />
+
+step 5 : creatin groups
+but what are groups in ServiceNow?
+A group in ServiceNow is a team. Tickets are assigned to a group first (the Assignment group), land in that team's queue, and a free member assigns the ticket to themselves. The group can also hand out permissions to its members (like an AD security group) and has a group email for notifications (like a DL). I created two groups: MSP Service Desk L1 (first line) and MSP Network L2 (escalations).
+
+<img width="1912" height="292" alt="{72753BEB-5A1F-4E12-A013-1E8581A1FBFE}" src="https://github.com/user-attachments/assets/6750fb47-9790-4c86-a733-45fc4887c640" />
+
+Now we assign the roles to each groups.
+
+
+
+
+
+
+
+
+What are roles you ask?
+=> Roles in ServiceNow, dictate what you're allowed to do. ITIL users, are users that work with tickets and users, it's like the house keeping on a hotel. they do the basic grunt work.
+Both groups were assigned ITIL roles, not ITIL_ADMIN since that gives more permissions and we always work with the Least Privilege concepet everywhere. Always.
+<img width="1914" height="744" alt="{1C4055CA-16BC-4F82-B249-54E34F41ED10}" src="https://github.com/user-attachments/assets/3125b06d-aae9-4573-ace9-8c3d1e881d2d" />
+
+adding our IT tecninican (me) into the group. Since the Group already has ITIL role, the users inside of this will inherit the ITIL role by default.
+<img width="1903" height="625" alt="{265634F8-2F9B-499D-8271-AA1FAE9A71A7}" src="https://github.com/user-attachments/assets/5e466d93-cdbd-4e79-8a33-dbbd1af2c84c" />
+
+Checking if we inherited it.
+<img width="1771" height="820" alt="{056EA427-F626-4F30-B169-DE33A9107B53}" src="https://github.com/user-attachments/assets/daa19e2c-a597-49ef-8249-771880c87709" />
+
+
+adding a l2 support user
+<img width="1833" height="692" alt="{05860382-56DF-4E67-840A-343D2F93E367}" src="https://github.com/user-attachments/assets/ee3e9bbf-2244-4750-b968-cdf8de31fb52" />
+
+note: the blue banner regarding the queued process shows us that proccess take time. The request was put-in for the change and hasnt happen yet. this is relevant when creating/deleting users, sometimes it takes time for the platforms to synch up.
+
+
+alright now we're moving onto step 6:  This is where the process of everything we've done so far, comes alive. 
+
+checking if our IT accounts work; and first ticket! 
+
+when creating my user, oleksiy.kostenko, i've generated a password, then forced a password change upon log-in, as we can see it works.
+<img width="443" height="609" alt="{38961A19-B0D9-4E5B-A13F-12449DBDF4AD}" src="https://github.com/user-attachments/assets/f458613d-98f3-4d33-9df6-70dc23800ca5" />
+
+
+
+
+the difference between what the IT support team sees(ITIL)
+<img width="1920" height="1020" alt="{8A429C69-A923-4DDD-AA1C-C1E3F5E37F1A}" src="https://github.com/user-attachments/assets/4ea48266-2fc0-461a-88ac-93a8489982a7" />
+
+what a normal users sees
+<img width="1911" height="1001" alt="{D538C77E-3CF5-4275-86EF-53476358E80D}" src="https://github.com/user-attachments/assets/d77cdcb4-fe68-4c43-8455-c493aa1a9420" />
+
+Both views come from role-based access control (RBAC). My L1 user inherits itil through the L1 group, so I land in the agent workspace and can work all tickets. Ana has no role, so she gets default end-user access: the portal and only her own tickets. Following least privilege, everyone gets the minimum access needed for their job. This protects sensitive ticket data, like the clinic's patient information. Entra ID works the same way: an L1 tech gets the Helpdesk Administrator role, not Global Admin.
+
+Ana(our user) submiting her ticket.
+
+Ana reports her issue through the self-service catalog (Service Catalog → Can We Help You? → Create Incident). I set urgency to Low, because her speakers still work, so she has a workaround. As she types, ServiceNow suggests matching knowledge articles, so users can often fix simple problems themselves before submitting (ticket deflection). Fewer simple tickets means techs have more time for complex ones. The articles shown there are written by the support team.
+<img width="1920" height="578" alt="{B7654F05-D0E7-4E23-8724-2A3E69BE6870}" src="https://github.com/user-attachments/assets/93b4ed7e-61f0-415c-826d-a7b23869949d" />
+
+
+Ticket created!
+<img width="1922" height="908" alt="{5B879D56-4454-4849-8734-69CD1A2355BE}" src="https://github.com/user-attachments/assets/55a406a4-d80c-4908-9daf-28a8547fd13b" />
+
+here we have the ticket we created (ana) and the other 15 demos ones that servicedesk gives us.
+Things to note: servicenow, creates calculates the risk but itself, so its consistent.
+There are 5 levels of urgency.
+we always work by level urgency, then oldest ones.
+The queue is worked by priority (1–5, where 1 is critical), which ServiceNow calculates from impact × urgency. Within the same priority, I pick the ticket closest to breaching its SLA. In an MSP that isn't always the oldest, because each client has different SLA times. SLAs usually have two targets: response time and resolution time.
+<img width="1910" height="976" alt="{5224208A-9FF0-4FE2-80CF-A1C7C4497CEE}" src="https://github.com/user-attachments/assets/1ddf6120-0c21-4954-bc56-0358a16a471a" />
+
+
+
