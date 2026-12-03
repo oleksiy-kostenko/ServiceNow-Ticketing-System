@@ -1,12 +1,14 @@
 # ServiceNow ITSM Lab: a simulated MSP (NorteTech IT Services)
 
-> 🚧 **Work in progress.** Phase 2 of 6 (SLAs) is almost done. Hands-on lab on a free ServiceNow Personal Developer Instance. All companies, people and tickets are fictional.
+> 🚧 **Work in progress.** Done so far: foundation, SLAs, and **Active Directory → ServiceNow sync (LDAPS + MID Server)**. Next: real break/fix tickets. Hands-on lab on a free ServiceNow Personal Developer Instance. All companies, people and tickets are fictional.
 
 I'm moving from hospitality into IT support (CompTIA A+ done, studying Network+ N10-009). I built this lab to learn **what ServiceNow is, how it's used and how to actually use it**, by running a fictional Managed Service Provider (MSP) from the admin side and from the help desk side.
 
 Everything in ServiceNow is connected, like a chain:
 
 **Companies → Users → Groups → Tickets → SLAs → Reports**
+
+And users don't have to be typed in by hand: they come from **Active Directory** on my own Windows Server lab (DC01).
 
 ---
 
@@ -21,8 +23,9 @@ Everything in ServiceNow is connected, like a chain:
 | **Schedules** | 3 business-hour schedules (24/7, Mon–Sat, Mon–Fri) |
 | **SLAs** | 12 SLA definitions: P1 + P3 × Response + Resolution for each client |
 | **Testing** | SLA timers tested on a real P1. Testing found 4 config mistakes, which I fixed |
+| **AD integration** | Users synced from **Active Directory** (DC01) through a **MID Server** over **LDAPS (636)**, matched on email, with manager, title and company |
 
-**Skills practised:** incident lifecycle (ITIL 4), CompTIA troubleshooting method, priority (impact × urgency), work notes vs comments, role-based access control, SLA design (start/pause/stop conditions, schedules, time zones), testing and fixing configuration.
+**Skills practised:** incident lifecycle (ITIL 4), CompTIA troubleshooting method, priority (impact × urgency), work notes vs comments, role-based access control, SLA design (start/pause/stop conditions, schedules, time zones), testing and fixing configuration, **Active Directory (OUs, UPN suffixes, service accounts, PowerShell), MID Server, LDAP/LDAPS and certificates, import sets and transform maps**.
 
 ## Contents
 1. [The scenario](#the-scenario)
@@ -32,8 +35,9 @@ Everything in ServiceNow is connected, like a chain:
 5. [Step 5: Groups and roles](#step-5-groups-and-roles)
 6. [Step 6: First tickets](#step-6-first-tickets)
 7. [Steps 7–9: SLAs](#phase-2-slas)
-8. [Lessons learned](#lessons-learned)
-9. [What's next](#whats-next)
+8. [Steps 10–17: Active Directory → ServiceNow (LDAPS + MID Server)](#phase-3-active-directory--servicenow-ldaps-through-a-mid-server)
+9. [Lessons learned](#lessons-learned)
+10. [What's next](#whats-next)
 
 ---
 
@@ -106,7 +110,7 @@ This is the list of users that comes with the developer instance.
 **How users get here in the real world.** In a hybrid setup, a company's on-premises **Active Directory** is synced to **Entra ID** for identity management. ServiceNow is connected too, so when users are added or removed they show up here automatically. This is called **provisioning**. It's also why revoking a user's access in Entra ID matters: it logs them out of everything.
 
 Two common ways this works:
-- **ServiceNow pulls from AD** over **LDAP** (Lightweight Directory Access Protocol), ideally **LDAPS on port 636, encrypted with TLS**, through a MID Server. LDAP is a way for an app to ask Active Directory questions, like "give me the list of users and what's changed". These imports are usually **scheduled** (for example, once a day).
+- **ServiceNow pulls from AD** over **LDAP** (Lightweight Directory Access Protocol), ideally **LDAPS on port 636, encrypted with TLS**, through a MID Server. LDAP is a way for an app to ask Active Directory questions, like "give me the list of users and what's changed". These imports are usually **scheduled** (for example, once a day). *I built exactly this later in the lab, see [Phase 3](#phase-3-active-directory--servicenow-ldaps-through-a-mid-server).*
 - **Entra ID pushes users to ServiceNow** using SCIM provisioning.
 
 This matters for **Joiner/Mover/Leaver** tickets. A common one is "we created a new user but they don't show up": usually the sync just hasn't run yet.
@@ -367,6 +371,261 @@ So I audited all 12 SLAs one by one (start, pause and stop conditions + Active) 
 
 ---
 
+## Phase 3: Active Directory → ServiceNow (LDAPS through a MID Server)
+
+**Goal:** stop typing users into ServiceNow by hand. In a real company, people are created **once** in Active Directory, and ServiceNow picks them up automatically. I connected my own Windows Server lab (DC01) to ServiceNow so the NorteTech users come straight from AD.
+
+**How it works (the big picture):**
+
+```mermaid
+flowchart LR
+    AD["Active Directory<br/>DC01 · OU=NorteTech"] -- "LDAPS · TCP 636<br/>(encrypted, read-only account)" --> MID["MID Server<br/>(Windows service on DC01)"]
+    MID -- "HTTPS · TCP 443<br/>outbound only" --> SN["ServiceNow instance<br/>(cloud)"]
+    SN --> IS["Import set<br/>(staging table)"] --> TM["Transform map<br/>(match on email)"] --> USERS["sys_user<br/>(users)"]
+```
+
+**Why a MID Server?** ServiceNow lives in the cloud and my domain controller sits on a private network (10.0.2.x) that the internet can't reach. The **MID Server** is a small Java program installed *inside* the network. It only makes **outbound** HTTPS connections to ServiceNow and asks "any work for me?". So I didn't have to open any inbound firewall ports. This is the same pattern MSPs use to reach client networks.
+
+> **Plan before change:** before touching DC01, I took a **VirtualBox snapshot** (*Pre-ServiceNow-LDAP*). That's my rollback plan: if anything breaks the domain, I can go back in a minute.
+
+| Step | What | Where |
+|---|---|---|
+| 10 | Prepare Active Directory | DC01 (PowerShell) |
+| 11 | ServiceNow account for the MID Server | ServiceNow |
+| 12 | Install + validate the MID Server | DC01 + ServiceNow |
+| 13 | LDAP server record + first connection test (**failed: error code 8**) | ServiceNow |
+| 14 | Fix: switch to **LDAPS (636)** with a certificate | DC01 |
+| 15 | Choose *what* to import (OU definition + filter) | ServiceNow |
+| 16 | Data source → import set → transform map | ServiceNow |
+| 17 | Run the import and check the result | ServiceNow |
+
+---
+
+### Step 10: Prepare Active Directory
+
+My DC01 lab already had a "corporate" structure with about **300 users** (OU=Europe and OU=USA). ServiceNow must **not** import those, so everything for this lab goes into its **own OU**. Later I point ServiceNow (and Entra ID) at that OU only.
+
+```
+OleksiyKostenko.local
+└── NorteTech                      ← ServiceNow only looks here
+    ├── Clients
+    │   ├── Hotel Douro Vista          (3 users)
+    │   ├── Clinica Dentaria Sorriso   (3 users)
+    │   └── Contabilidade Ribeiro e Filhos (3 users)
+    ├── Staff                      (me + the L2 engineer)
+    ├── Groups                     (mirror the ServiceNow groups)
+    └── Service Accounts           (accounts used by integrations)
+```
+
+I wrote one PowerShell script ([`scripts/ad-setup-nortetech.ps1`](scripts/ad-setup-nortetech.ps1)) instead of clicking through ADUC 11 times. It's **safe to re-run**: it checks whether each item exists before creating it.
+
+**What it does, and why:**
+
+| What | Why |
+|---|---|
+| Adds **UPN suffixes** (`hoteldourovista.example`, `clinicasorriso.example`, `ribeirofilhos.example`, `nortetech.example`) | So each user's sign-in name is the **same as their email** in ServiceNow (`ana.costa@hoteldourovista.example`). One identity everywhere. Entra ID will need this too. |
+| Creates the **OUs** above | Clean scope for the sync, and each client separated, like an MSP would. |
+| Creates **11 users** with first/last name, display name, **title**, **company**, department and **manager** | ServiceNow can copy all of this, so I don't have to type it twice. Company names are spelled **exactly** like the ServiceNow companies (accents included), because that's how they get matched. |
+| Creates groups `MSP Service Desk L1`, `MSP Network L2` and one per client | Same names as the ServiceNow assignment groups, ready for a group sync later. |
+| Creates **`svc-snow-ldap`** in *Service Accounts* | The account ServiceNow uses to **read** AD. It's a plain Domain User (read-only by default), so **least privilege**, not a Domain Admin. |
+| Checks the **KDS root key** | Needed later by the Entra Cloud Sync agent. It already existed. |
+
+**Problem I hit: name clash.** The corporate part of my AD already had an `ana.costa` (HR) and a `joao.pinto` (IT). Logon names (*sAMAccountName*) must be unique in the whole domain. So the client accounts get a **client code** in front: `hdv.ana.costa`, `cds.ines.ferreira`, `crf.joao.pinto`, `nt.oleksiy.kostenko`. The **email/UPN** stays `ana.costa@hoteldourovista.example`, and that's what ServiceNow matches on. (In real life each client would usually have its own domain, so this wouldn't happen.)
+
+**Passwords:** the script creates every account **disabled with no password**. I then ran a second small script ([`scripts/ad-enable-nortetech.ps1`](scripts/ad-enable-nortetech.ps1)) that **asks me** for the passwords (`Read-Host -AsSecureString`) and enables the accounts. **No password is ever written in a script or a file.**
+
+<!-- 📸 SCREENSHOT: PowerShell result list (12 accounts Enabled = True) or ADUC showing the NorteTech OU -->
+
+---
+
+### Step 11: A ServiceNow account for the MID Server
+
+The MID Server logs in to ServiceNow with its **own** account, never mine or admin's.
+
+**All → User Administration → Users → New:**
+- **User ID:** `svc.mid`
+- **Identity type:** *Machine*, and **Internal Integration User** ticked. This is the new name for *"Web service access only"*: the account **can't log in to the website**, only connect from a program.
+- **Role:** `mid_server`. It brings the SOAP/REST roles it needs with it (they show as *inherited*).
+
+**Problem I hit: "User cannot be authenticated or is missing the proper roles."** The roles were fine, so the password was the issue. Two reasons:
+1. On a **Machine** account, ServiceNow only lets you **Generate** a password; the box doesn't accept typing.
+2. The VM can use a **different keyboard layout** from my PC, so symbols come out differently.
+
+**Fix:** generated the password, saved it in my password manager, and **pasted** it (not typed) into the installer. Connection OK.
+
+---
+
+### Step 12: Install and validate the MID Server
+
+**Download:** inside DC01, **All → MID Server → Downloads → Windows (MSI) 64-bit** (457 MB).
+
+**Installer choices:**
+
+| Screen | Value | Why |
+|---|---|---|
+| Instance URL / user | `https://<my-instance>.service-now.com` / `svc.mid` | The account from Step 11 |
+| MID Server name | `NorteTech-MID-DC01` | Says *who* and *where* |
+| Windows service account | `OLEKSIYKOSTENKO\svc-mid` (created with the installer's **+** button) | The MID runs as a Windows service; it needs an account with *Log on as a service* |
+
+**Problems I hit:**
+- **"Invalid Service Account"** when I typed just `svc-mid`. On a domain controller there are no local accounts, so it needs the **domain prefix**: `OLEKSIYKOSTENKO\svc-mid`.
+- **Warning: can't reach install.service-now.com.** Only means no auto-upgrade. Fine for a lab.
+- **Warning: low disk space** (26.6 GB free, 36 GB recommended). The MID actually uses about 2 GB. Shows up later as an open *DiskSpaceCheck* issue. Accepted for the lab.
+
+**Validate it in ServiceNow:** **All → MID Server → Servers → NorteTech-MID-DC01 → Validate**. A new MID Server isn't trusted until an admin validates it. During validation it restarts, so for about a minute it shows **Down / Validating**, then **Up / Yes**.
+
+<!-- 📸 SCREENSHOT: MID Servers list showing NorteTech-MID-DC01  Status = Up, Validated = Yes -->
+
+> **Lab compromise:** the MID Server runs **on the domain controller** to save RAM (16 GB host). In production it would be on its own member server, because a DC should run as little extra software as possible.
+
+---
+
+### Step 13: The LDAP server record (and the first failure)
+
+**All → System LDAP → Create New Server:**
+
+| Field | Value | Why |
+|---|---|---|
+| Server URL | `ldap://10.0.2.10:389` *(changed in Step 14)* | Where AD is |
+| Starting search directory | `OU=NorteTech,DC=OleksiyKostenko,DC=local` | ServiceNow only looks **inside NorteTech**, so the ~300 corporate users are never touched |
+| Login distinguished name | `svc-snow-ldap@nortetech.example` | The read-only account from Step 10 |
+| MID Server | `NorteTech-MID-DC01` | ServiceNow can't reach 10.0.2.10 directly |
+| Attributes | `cn, sAMAccountName, userPrincipalName, givenName, sn, displayName, mail, title, company, department, manager, telephoneNumber, mobile, userAccountControl, distinguishedName, objectGUID, source, member, description` | Only what I need. Importing *every* attribute can hit the row size limit |
+| Listener | **Off** | A listener (live change notifications) doesn't work through a MID Server |
+
+**Two small catches:**
+- Chrome **autofilled a saved password** (most likely my admin one) into the *Login password* box. If I hadn't noticed, ServiceNow would have tried to log in to AD with the wrong password. I deleted it and typed the service account's password. **Always check autofill on credential fields.**
+- Clicking **Update** saves *and leaves* the page, and one of my edits didn't stick. **≡ → Save** keeps you on the form so you can check what saved.
+
+**Test Connection → failed:**
+
+```
+LDAP: error code 8 - 00002028: LdapErr: DSID-0C09035C, comment: The server requires
+binds to turn on integrity checking if SSL\TLS are not already active on the connection
+```
+
+**What it means:** error code 8 is *strongerAuthRequired*. DC01 is hardened to **refuse plain, unencrypted LDAP logins** on port 389, because a simple bind there sends the password across the network in clear text. That's a good thing. The right fix isn't to weaken the DC; it's to **encrypt the connection**.
+
+<!-- 📸 SCREENSHOT: the red "error code 8" banner on the LDAP server record -->
+
+---
+
+### Step 14: Fix: LDAPS on port 636
+
+**LDAPS = LDAP inside TLS** (like HTTP → HTTPS). For that, the DC needs a **certificate**, and the MID Server needs to **trust** it. Script: [`scripts/ad-ldaps-for-mid.ps1`](scripts/ad-ldaps-for-mid.ps1).
+
+1. **Create a certificate for the DC**, issued to its full name, `dc01.oleksiykostenko.local`, with the *Server Authentication* purpose:
+   ```powershell
+   New-SelfSignedCertificate -DnsName dc01.oleksiykostenko.local, dc01 `
+     -CertStoreLocation Cert:\LocalMachine\My `
+     -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.1'
+   ```
+   AD DS automatically uses a valid server certificate for LDAPS. The script then **connects to port 636 and checks the certificate it gets back**, as proof.
+2. **Make the MID Server trust it.** The MID Server is Java, and Java has its **own** list of trusted certificates (`cacerts`), separate from Windows. So I exported the cert and imported it with `keytool`:
+   ```powershell
+   keytool -importcert -alias dc01-ldaps -file C:\Temp\dc01-ldaps.cer `
+     -keystore "C:\ServiceNow MID Server NorteTech-MID-DC01\agent\jre\lib\security\cacerts"
+   ```
+3. **Restart the MID service** so Java reloads its trust list.
+4. In ServiceNow, change the server URL to:
+   ```
+   ldaps://dc01.oleksiykostenko.local:636
+   ```
+   It must be the **name**, not the IP: the certificate was issued to the name, and TLS checks that they match.
+
+**Test Connection → Connected successfully.** ✅
+
+<!-- 📸 SCREENSHOT: LDAP server "Connected successfully" with the ldaps:// URL visible -->
+
+> **Lab vs production:** I used a **self-signed** certificate. In a real company the DC gets its certificate from an internal **Certificate Authority (AD CS)**, which every machine already trusts.
+
+---
+
+### Step 15: Choose *what* to import
+
+**LDAP OU Definitions → New** (on the LDAP server record):
+
+| Field | Value | Why |
+|---|---|---|
+| Name | `NorteTech Users` | |
+| RDN | *(empty)* | Search the whole NorteTech OU (Clients + Staff) |
+| Table | `User [sys_user]` | Where users end up |
+| Filter | `(&(objectClass=user)(objectCategory=person)(mail=*))` | Only **people with an email**. The service account has no email, so it's skipped automatically |
+
+**Browse** showed exactly **11 people**: 9 client users plus 2 staff, no service account, and the accents (Inês, João) came through correctly.
+
+<!-- 📸 SCREENSHOT: LDAP Browse showing the 11 CN=... entries -->
+
+---
+
+### Step 16: Data source → import set → transform map
+
+ServiceNow never writes AD data straight into the user table. It goes through a **staging area** first:
+
+**AD → Data source → Import set table (staging) → Transform map (rules) → sys_user**
+
+That way, a bad import can be checked before it touches real users.
+
+1. **Data source** `NorteTech AD Users` (Type *LDAP*, target *NorteTech Users*). **Test Load 20 Records** → *Processed 11, errors 0.* These are rows in the staging table only, not real users yet.
+2. **Transform map** `NorteTech AD Users -> sys_user` (staging table → *User [sys_user]*).
+
+**The most important setting: Coalesce.** I created one **field map**, **`mail` → `Email`**, with **Coalesce** ticked. *Coalesce* means "use this field to find the existing record". Without it, ServiceNow would **create a second Ana Costa** instead of updating the one already linked to her tickets. I match on **email** because the logon names are different (`hdv.ana.costa` in AD vs `ana.costa` in ServiceNow), but the email is the same in both.
+
+**Run script** (on the transform map). It does what simple field maps can't:
+
+```javascript
+// User ID = the part of the UPN before "@"  (ana.costa@hoteldourovista.example -> ana.costa)
+var upn = source.u_userprincipalname.toString();
+if (upn.indexOf('@') > -1) target.user_name = upn.split('@')[0];
+
+target.first_name = source.u_givenname;
+target.last_name  = source.u_sn;
+target.title      = source.u_title;
+target.source     = source.u_source;          // links the user to its AD object
+
+// Company: AD "company" text -> the matching ServiceNow company record
+var co = new GlideRecord('core_company');
+if (co.get('name', source.u_company.toString())) target.company = co.getUniqueValue();
+
+// Disabled in AD (userAccountControl bit 2) -> inactive in ServiceNow  (a "Leaver")
+var uac = parseInt(source.u_useraccountcontrol.toString(), 10) || 0;
+target.active = ((uac & 2) == 0);
+```
+
+That last part matters for **Joiner/Mover/Leaver**: when someone leaves and IT **disables** them in AD, the next import makes them **inactive** in ServiceNow too.
+
+**onComplete script** (*Transform Scripts → When: onComplete*): sets each user's **manager**. AD stores the manager as a path (`CN=Marta Sousa,OU=Hotel Douro Vista,...`), so the script finds the ServiceNow user whose *source* is that path. It runs **after** all users exist, so a manager is always found, even if they're imported after their staff. Both scripts are in [`scripts/servicenow-transform-scripts.txt`](scripts/servicenow-transform-scripts.txt).
+
+---
+
+### Step 17: Run it and check
+
+**Data source → Load All Records → Run Transform → Transform.**
+
+| Total | Updates | Inserts | Errors |
+|---|---|---|---|
+| 11 | **10** | **1** | 0 |
+
+- **10 updated:** existing users matched by email and enriched from AD (title, manager, company, link to AD). No duplicates.
+- **1 inserted:** one person's email in ServiceNow **didn't match** AD, so ServiceNow created a new user instead. Coalesce did its job; the **data** was wrong. This is the most common real-world sync problem: *"there are two of the same user"*. **Fix to do:** find the row with State *Inserted* in the import set, correct the email on the original user, and deactivate the duplicate.
+
+<!-- 📸 SCREENSHOT: Import set run row — Total 11, Inserts 1, Updates 10, Errors 0 -->
+
+**Side effect to know about:** imported users now have a `source` that points to AD. For users like that, ServiceNow checks the password **against AD** at login, so my technician account should now use my **AD password** (not tested yet). One password, managed in one place: that's the point.
+
+### Problems I hit in Phase 3 (summary)
+
+| Problem | Cause | Fix |
+|---|---|---|
+| `ana.costa` / `joao.pinto` already existed in AD | Logon names must be unique in the domain | Client code prefix (`hdv.`, `cds.`, `crf.`, `nt.`); email/UPN unchanged |
+| MID: *"User cannot be authenticated"* | Machine accounts only take **generated** passwords + VM keyboard layout | Generate, store in password manager, paste |
+| MID: *"Invalid Service Account"* | No domain prefix on a domain controller | `OLEKSIYKOSTENKO\svc-mid` |
+| Saved password autofilled into the LDAP bind field | Browser autofill | Deleted it, typed the service account password |
+| **LDAP error code 8** | DC requires signed/encrypted binds | **LDAPS on 636** + certificate trusted by the MID's Java |
+| 1 duplicate user after import | Email in ServiceNow didn't match AD | Coalesce on email showed it; clean up the data |
+
+---
+
 ## Lessons learned
 
 - **Data is messy.** Use more than one filter condition.
@@ -376,11 +635,18 @@ So I audited all 12 SLAs one by one (start, pause and stop conditions + Active) 
 - **Work notes are internal, comments go to the customer.** Check the author before posting.
 - **Resolve, don't close:** the customer has the last word.
 - **Clones copy mistakes. Test your configuration** before real tickets depend on it.
+- **Snapshot before you change a server.** A rollback plan takes one minute to make.
+- **An error code is a clue, not a wall.** *LDAP error code 8* told me exactly what the DC wanted: an encrypted connection. Fix the cause (LDAPS), don't weaken the security setting.
+- **Service accounts get least privilege**, their own names, and passwords nobody types into a script.
+- **Match records on something that's the same in both systems** (email), or a sync creates duplicates.
 
 ## What's next
 
 - [ ] Re-test the fixed SLAs (assignment stop, On Hold pause, resolve)
-- [ ] **Connect Active Directory to ServiceNow** (LDAP + MID Server) so users sync from my DC01 lab
+- [x] **Connect Active Directory to ServiceNow** (LDAPS + MID Server) so users sync from my DC01 lab
+- [ ] Clean up the 1 duplicate user from the first import
+- [ ] Import AD **groups** into ServiceNow, and schedule the import to run nightly
+- [ ] **Entra ID:** sync the same NorteTech OU to Entra ID (Cloud Sync), so it becomes one identity chain: AD → Entra ID → ServiceNow
 - [ ] **Real break/fix tickets:** break things in my Windows 11 client VM and DC01 (locked accounts, wrong DNS, missing share permissions, DHCP/APIPA), raise tickets, fix them, document them
 - [ ] Knowledge articles, a Problem record, a Change request, a Catalog request (new starter)
 - [ ] Reports + dashboard (SLA breaches, tickets per client)
