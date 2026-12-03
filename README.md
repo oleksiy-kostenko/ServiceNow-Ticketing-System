@@ -1,237 +1,390 @@
-# ServiceNow-Ticketing-System
+# ServiceNow ITSM Lab: a simulated MSP (NorteTech IT Services)
 
-- goals for this lab / progress:
-- Lean what service now and whats and HOW it is used.
-- Learn how to actually use it.
-- Create simulated tickets, and how the whole proccess goes.
+> 🚧 **Work in progress.** Phase 2 of 6 (SLAs) is almost done. Hands-on lab on a free ServiceNow Personal Developer Instance. All companies, people and tickets are fictional.
 
-- everything in service now is connected,like a chain.
-- => Companies => Users => tickets => SLA => Reports.
+I'm moving from hospitality into IT support (CompTIA A+ done, studying Network+ N10-009). I built this lab to learn **what ServiceNow is, how it's used and how to actually use it**, by running a fictional Managed Service Provider (MSP) from the admin side and from the help desk side.
 
-creating our first 3 clients. The clients are part of the ficticious MSP's "clients" that we are providing services too.
-In this lab i'll create the MSP's clients, the MSP itself and ourselves.
+Everything in ServiceNow is connected, like a chain:
 
-these are the companies listed in the Developer version of ServiceNow, for our study case, we'll create 4 companies.
-<img width="1920" height="1073" alt="{C3482D43-C138-49B7-A6FC-719F247F9123}" src="https://github.com/user-attachments/assets/f91031af-9120-4414-a17d-9c6325d5180c" />
+**Companies → Users → Groups → Tickets → SLAs → Reports**
 
-Setting up the MSP.
-Just one small note on the "Notes" part: Usually Admins would check this for any important information. like let's say their server room key is at the reception, or if something happens call person "x", just notes regarding the company in general. Good practice to always keep ourselves up to dates to become more efficient.
+---
 
-<img width="1893" height="412" alt="{E0DFC17E-85A6-4676-8D4D-2FEA1C8E3342}" src="https://github.com/user-attachments/assets/5842cfa9-7425-484d-b059-6eafd1239e4a" />
+## What's in the lab so far
 
-setting up the clients;
+| Area | What I built |
+|---|---|
+| **MSP + clients** | NorteTech IT Services (Porto) + 3 client companies |
+| **Users** | 9 client users, an L1 technician account (me) and an L2 escalation user |
+| **Groups + roles** | `MSP Service Desk L1` and `MSP Network L2`, with the `itil` role given through the group (least privilege) |
+| **Tickets** | Portal ticket, phone ticket, full troubleshooting case (INC0010002), a deliberate SLA breach test (INC0010003) |
+| **Schedules** | 3 business-hour schedules (24/7, Mon–Sat, Mon–Fri) |
+| **SLAs** | 12 SLA definitions: P1 + P3 × Response + Resolution for each client |
+| **Testing** | SLA timers tested on a real P1. Testing found 4 config mistakes, which I fixed |
 
-=> Client 1 : **Hotel Douro Vista**
+**Skills practised:** incident lifecycle (ITIL 4), CompTIA troubleshooting method, priority (impact × urgency), work notes vs comments, role-based access control, SLA design (start/pause/stop conditions, schedules, time zones), testing and fixing configuration.
 
-<img width="1907" height="436" alt="{9CC3A2AF-950C-481D-A115-1E2D03E82EFD}" src="https://github.com/user-attachments/assets/7f58ba29-6276-421c-8e4e-22c5153aa343" />
+## Contents
+1. [The scenario](#the-scenario)
+2. [Steps 1–2: MSP and clients](#steps-12-the-msp-and-its-clients)
+3. [Step 3: Time zone](#step-3-time-zone-why-it-matters-for-slas)
+4. [Step 4: Users](#step-4-users)
+5. [Step 5: Groups and roles](#step-5-groups-and-roles)
+6. [Step 6: First tickets](#step-6-first-tickets)
+7. [Steps 7–9: SLAs](#phase-2-slas)
+8. [Lessons learned](#lessons-learned)
+9. [What's next](#whats-next)
 
-**end result** Since by default, it doesn't show us WHO this user is, weather its a client or partner, or such, i've went into Form layout => added country and Costumer boxes.
-Note: Any sort of changes should always follow a plan thats though out, with its own risk assessment, scope, end use, a roll back plan, time of execution, and approval, all pre-determined and approved before actually going for. Let's assume i've gotten through all of that and we did it successefully.
-<img width="1894" height="420" alt="{F4F32E32-ECAB-4860-91FA-6608FE37DB73}" src="https://github.com/user-attachments/assets/97cb8c18-54e6-4929-a4e0-17f16e70d8ff" />
+---
 
+## The scenario
 
-Creating the other clients...
-<img width="1907" height="444" alt="{2F88A041-1E7C-48C1-8D27-DDDB354B2235}" src="https://github.com/user-attachments/assets/5759396e-a201-4bb3-89a9-749ad2609c5a" />
+**NorteTech IT Services** is a small MSP in Porto. It supports 3 clients, each with different opening hours, so each one needs different SLAs:
 
-<img width="1917" height="466" alt="{0BF93F11-9219-4726-A989-AEABEDA06645}" src="https://github.com/user-attachments/assets/5bf346ea-c1cf-4cbf-99a8-d7f446941ce1" />
+| Client | Type | Hours (SLA schedule) | Users |
+|---|---|---|---|
+| **Hotel Douro Vista** (Gaia) | Hotel | 24/7 | Ana Costa, Rui Almeida, Marta Sousa |
+| **Clínica Dentária Sorriso** | Dental clinic | Mon–Sat 09:00–19:00 | Inês Ferreira, Tiago Martins, Pedro Lopes |
+| **Contabilidade Ribeiro & Filhos** | Accounting firm | Mon–Fri 09:00–18:00 | João Pinto, Sofia Ribeiro, Carlos Ribeiro |
 
-Searching for the companies that we created...
+---
 
-<img width="1916" height="842" alt="{AF789EA4-3A4F-4BF6-9732-B3C8431524DC}" src="https://github.com/user-attachments/assets/c73ce0d5-f6d9-43bc-b608-08dd1f965979" />
+## Steps 1–2: The MSP and its clients
 
-Now as we can see, we have several companies that are here. this tell us something: In the real world data is messy. And one condition is not enough for an accurate result. So lets use one more. "Created today"
+These are the companies that come with the developer instance. For this lab I created 4 of my own: the MSP and its 3 clients.
 
-<img width="1905" height="570" alt="image" src="https://github.com/user-attachments/assets/4ac96517-a4b0-49b3-8001-f3a4163d50b7" />
+<img width="1920" height="1073" alt="Default companies in the developer instance" src="https://github.com/user-attachments/assets/f91031af-9120-4414-a17d-9c6325d5180c" />
 
+**Setting up the MSP.** A note on the **Notes** field: admins check it for important information about a company. For example, "the server room key is at reception", or "if something happens, call person X". It's good practice to keep it up to date, because it makes the whole team more efficient.
 
+<img width="1893" height="412" alt="Creating NorteTech IT Services" src="https://github.com/user-attachments/assets/5842cfa9-7425-484d-b059-6eafd1239e4a" />
 
-this is the list of users provided by default by the dev build. In the real world, lets assume a hybrid set-up, an active directory on premises from a comapny would be associated with the Entra ID, for, as implyed on the name, identity management. This is done via synchronization from ad to entra id, so when we're adding or removing users, since ServiceNow would also be synch, they would appear here automatically. This is why it's also important "revoking users access" in entra id, to make sure they are logged out of everything. This is also known as provisioning.
-But how does this work? on the more technical level, this would be done via LDAP port 636 (Encrypted with TLS) (light weight directory access protocol) which it's a way for an APP to ask the Active Directoy  questions, for example, give me a list of users and what's changed. From then the synch would occur.
-These synchs, are usually done via ServiceNow side, they are scheduled for a specific time each day for it to happens, servicenow asks and pulls the data. This is common for Joiner/Mover/Leaver tickets, when we get tickets to create a new users, or that they created but they don't show up. This is usually because the synch hasn't happened yet.
-<img width="1915" height="865" alt="{9DCB4E46-FFC8-4CAA-A80A-0F3D21BFC267}" src="https://github.com/user-attachments/assets/8a0ed710-4833-4a73-90bd-3636ccb7a2bd" />
+**Client 1: Hotel Douro Vista**
 
-Admins and SLAs. 
-Now why even bother changing the time zone? Simple. SLAs.
-In servicenow, each user that logs-in in the app, has their own specific time zone. This might sounds "obvious" but as part of the admin/IT help desk, our obligation are SLAs, (service level agreements) and to ensure we can addehere to their agreements and levels.
-This is the whole point of me changing the time zone to the correct one. With the wrong time zone, users could get tickets to early, or to late, and later on reports, it could show as breach of SLAs (untimely response of tickets like "we had an agrreement for this type of issue you need to respond within 1 hour and and so.
-<img width="1916" height="524" alt="{E02ABFC2-AA85-4705-A9BB-7D79A699D046}" src="https://github.com/user-attachments/assets/08c7dabe-f1b6-4f5e-829e-497256cb10f5" />
+<img width="1907" height="436" alt="Creating Hotel Douro Vista" src="https://github.com/user-attachments/assets/7f58ba29-6276-421c-8e4e-22c5153aa343" />
 
-Next step! Creating the users. The actual Users that will write the tickets, but before that
-Usually MSPs, use several channels of communication for the creation of tickets, and to a degree, automation to prevent issues popping up. What do i mean by this?
--MSPs encourage the users to fill out forms and that will automatically create a ticket, providing more consist easier information.
--The use of team chats, becoming popular for 365 users.
--Calls, this is msotly done by small business and/or when issues are urgent. General rule : urgent = call not urgent= submit a ticket. 
--emails : users will mail a IT department support mail, and that mail is automatically created as a ticket.
--automation: Monitoring tools (RMM) watch client devices and create tickets automatically when something goes wrong, like a full disk or a failed backup, often before the user even notices.
+**End result.** By default the company form doesn't show *what* this company is to us (a client, a partner, a vendor). So I went into **Form Layout** and added the **Customer** and **Country** fields.
 
-whislt creating the first user, (note: i'll create several users but i'll only use this one as proof of work since the rest is the same) i had to manually configure again the form layout, by adding company form into the form. 
-<img width="1914" height="614" alt="{5367145D-4066-4D5D-9F8D-90A547A3727E}" src="https://github.com/user-attachments/assets/abded3de-0860-4ade-b5c6-76951bdf313b" />
+> **Note:** in a real company, any change like this should follow a thought-out plan: risk assessment, scope, end users, a rollback plan, time of execution and approval, all decided and approved *before* the change. For this lab, let's assume I went through all of that and the change was approved.
 
+<img width="1894" height="420" alt="Company form with Customer and Country fields" src="https://github.com/user-attachments/assets/97cb8c18-54e6-4929-a4e0-17f16e70d8ff" />
 
-**end result**
-I was looking back and got curious if it made a difference wheter properly capitalizing and adding propper accents would be necessary tahts when i learn that it is important. and why?=>
-One note i've learnt from this: It is important, when filling the information for the users, that we do it properly. What i mean by this is ATTENTION TO DETAIL. If we had the wrong or incorrect name or even missing accents or proper capitals on their names so if we were to sent an automatic email it would look like "Dear joao costa..." which just looks unprofessional.
-<img width="1917" height="720" alt="{CE6FD241-E7D6-43FC-AABE-0454D5746CF0}" src="https://github.com/user-attachments/assets/ba8d9cd5-8375-441e-a80f-b4c588e7552e" />
+Creating the other clients:
 
-step 5 : creatin groups
-but what are groups in ServiceNow?
-A group in ServiceNow is a team. Tickets are assigned to a group first (the Assignment group), land in that team's queue, and a free member assigns the ticket to themselves. The group can also hand out permissions to its members (like an AD security group) and has a group email for notifications (like a DL). I created two groups: MSP Service Desk L1 (first line) and MSP Network L2 (escalations).
+<img width="1907" height="444" alt="Creating the clinic" src="https://github.com/user-attachments/assets/5759396e-a201-4bb3-89a9-749ad2609c5a" />
 
-<img width="1912" height="292" alt="{72753BEB-5A1F-4E12-A013-1E8581A1FBFE}" src="https://github.com/user-attachments/assets/6750fb47-9790-4c86-a733-45fc4887c640" />
+<img width="1917" height="466" alt="Creating the accounting firm" src="https://github.com/user-attachments/assets/5bf346ea-c1cf-4cbf-99a8-d7f446941ce1" />
 
-Now we assign the roles to each groups.
+Searching for the companies I created:
 
+<img width="1916" height="842" alt="Company list search" src="https://github.com/user-attachments/assets/c73ce0d5-f6d9-43bc-b608-08dd1f965979" />
 
+The search returns lots of companies. This tells us something: **in the real world, data is messy**, and one condition isn't enough for an accurate result. So I added a second condition, **"Created today"**, and saved it as a filter.
 
+<img width="1905" height="570" alt="Filter with two conditions" src="https://github.com/user-attachments/assets/4ac96517-a4b0-49b3-8001-f3a4163d50b7" />
 
+---
 
+## Step 3: Time zone (why it matters for SLAs)
 
+Why even bother changing the time zone? Simple: **SLAs**.
 
+In ServiceNow, every user has their own time zone. This might sound obvious, but as the admin or help desk, our obligation is the SLAs (Service Level Agreements): we have to make sure we meet what we agreed with each client. With the wrong time zone, tickets would show the wrong times, and reports could show SLA breaches that didn't really happen (or hide real ones).
 
-What are roles you ask?
-=> Roles in ServiceNow, dictate what you're allowed to do. ITIL users, are users that work with tickets and users, it's like the house keeping on a hotel. they do the basic grunt work.
-Both groups were assigned ITIL roles, not ITIL_ADMIN since that gives more permissions and we always work with the Least Privilege concepet everywhere. Always.
-<img width="1914" height="744" alt="{1C4055CA-16BC-4F82-B249-54E34F41ED10}" src="https://github.com/user-attachments/assets/3125b06d-aae9-4573-ace9-8c3d1e881d2d" />
+The system default was **America/Los_Angeles**. I set it to **Europe/London**, which runs on the same clock as Lisbon/Porto (Europe/Lisbon wasn't in the list).
 
-adding our IT tecninican (me) into the group. Since the Group already has ITIL role, the users inside of this will inherit the ITIL role by default.
-<img width="1903" height="625" alt="{265634F8-2F9B-499D-8271-AA1FAE9A71A7}" src="https://github.com/user-attachments/assets/5e466d93-cdbd-4e79-8a33-dbbd1af2c84c" />
+<img width="1916" height="524" alt="Setting the time zone" src="https://github.com/user-attachments/assets/08c7dabe-f1b6-4f5e-829e-497256cb10f5" />
 
-Checking if we inherited it.
-<img width="1771" height="820" alt="{056EA427-F626-4F30-B169-DE33A9107B53}" src="https://github.com/user-attachments/assets/daa19e2c-a597-49ef-8249-771880c87709" />
+---
 
+## Step 4: Users
 
-adding a l2 support user
-<img width="1833" height="692" alt="{05860382-56DF-4E67-840A-343D2F93E367}" src="https://github.com/user-attachments/assets/ee3e9bbf-2244-4750-b968-cdf8de31fb52" />
+This is the list of users that comes with the developer instance.
 
-note: the blue banner regarding the queued process shows us that proccess take time. The request was put-in for the change and hasnt happen yet. this is relevant when creating/deleting users, sometimes it takes time for the platforms to synch up.
+<img width="1915" height="865" alt="Default user list" src="https://github.com/user-attachments/assets/8a0ed710-4833-4a73-90bd-3636ccb7a2bd" />
 
+**How users get here in the real world.** In a hybrid setup, a company's on-premises **Active Directory** is synced to **Entra ID** for identity management. ServiceNow is connected too, so when users are added or removed they show up here automatically. This is called **provisioning**. It's also why revoking a user's access in Entra ID matters: it logs them out of everything.
 
-alright now we're moving onto step 6:  This is where the process of everything we've done so far, comes alive. 
+Two common ways this works:
+- **ServiceNow pulls from AD** over **LDAP** (Lightweight Directory Access Protocol), ideally **LDAPS on port 636, encrypted with TLS**, through a MID Server. LDAP is a way for an app to ask Active Directory questions, like "give me the list of users and what's changed". These imports are usually **scheduled** (for example, once a day).
+- **Entra ID pushes users to ServiceNow** using SCIM provisioning.
 
-checking if our IT accounts work; and first ticket! 
+This matters for **Joiner/Mover/Leaver** tickets. A common one is "we created a new user but they don't show up": usually the sync just hasn't run yet.
 
-when creating my user, oleksiy.kostenko, i've generated a password, then forced a password change upon log-in, as we can see it works.
-<img width="443" height="609" alt="{38961A19-B0D9-4E5B-A13F-12449DBDF4AD}" src="https://github.com/user-attachments/assets/f458613d-98f3-4d33-9df6-70dc23800ca5" />
+**How MSP clients create tickets.** Before creating users, it helps to know how they'll contact us:
+- **Self-service forms/portal:** they create a ticket automatically, with more consistent information.
+- **Microsoft Teams chat:** becoming popular with Microsoft 365 clients.
+- **Phone calls:** mostly small businesses, or urgent issues. General rule: **urgent = call, not urgent = submit a ticket.**
+- **Email:** users email the support address, and the email becomes a ticket automatically.
+- **Automation:** monitoring tools (RMM) watch client devices and create tickets automatically when something goes wrong, like a full disk or a failed backup, often before the user even notices.
 
+While creating the first user, I had to edit the form layout again to add the **Company** field to the user form. (I created 9 users; I'm only showing one here because the rest is the same.)
 
+<img width="1914" height="614" alt="Adding Company to the user form" src="https://github.com/user-attachments/assets/abded3de-0860-4ade-b5c6-76951bdf313b" />
 
+**End result.** Looking back, I got curious whether proper capitals and accents really matter. They do, and here's why: **attention to detail**. If a name is wrong, missing accents or not capitalised, every automatic email looks like *"Dear joao costa…"*, which is unprofessional.
 
-the difference between what the IT support team sees(ITIL)
-<img width="1920" height="1020" alt="{8A429C69-A923-4DDD-AA1C-C1E3F5E37F1A}" src="https://github.com/user-attachments/assets/4ea48266-2fc0-461a-88ac-93a8489982a7" />
+<img width="1917" height="720" alt="Client users with correct names" src="https://github.com/user-attachments/assets/ba8d9cd5-8375-441e-a80f-b4c588e7552e" />
 
-what a normal users sees
-<img width="1911" height="1001" alt="{D538C77E-3CF5-4275-86EF-53476358E80D}" src="https://github.com/user-attachments/assets/d77cdcb4-fe68-4c43-8455-c493aa1a9420" />
+---
 
-Both views come from role-based access control (RBAC). My L1 user inherits itil through the L1 group, so I land in the agent workspace and can work all tickets. Ana has no role, so she gets default end-user access: the portal and only her own tickets. Following least privilege, everyone gets the minimum access needed for their job. This protects sensitive ticket data, like the clinic's patient information. Entra ID works the same way: an L1 tech gets the Helpdesk Administrator role, not Global Admin.
+## Step 5: Groups and roles
 
-Ana(our user) submiting her ticket.
+**What is a group in ServiceNow?** A group is a team. Tickets are assigned to a **group** first (the *Assignment group*) and land in that team's queue. Then a free member assigns the ticket to themselves. A group can also give permissions to its members (like an AD security group) and has a group email for notifications (like a distribution list).
 
-Ana reports her issue through the self-service catalog (Service Catalog → Can We Help You? → Create Incident). I set urgency to Low, because her speakers still work, so she has a workaround. As she types, ServiceNow suggests matching knowledge articles, so users can often fix simple problems themselves before submitting (ticket deflection). Fewer simple tickets means techs have more time for complex ones. The articles shown there are written by the support team.
-<img width="1920" height="578" alt="{B7654F05-D0E7-4E23-8724-2A3E69BE6870}" src="https://github.com/user-attachments/assets/93b4ed7e-61f0-415c-826d-a7b23869949d" />
+I created two groups: **MSP Service Desk L1** (first line) and **MSP Network L2** (escalations).
 
+<img width="1912" height="292" alt="The two groups" src="https://github.com/user-attachments/assets/6750fb47-9790-4c86-a733-45fc4887c640" />
 
-Ticket created!
-<img width="1922" height="908" alt="{5B879D56-4454-4849-8734-69CD1A2355BE}" src="https://github.com/user-attachments/assets/55a406a4-d80c-4908-9daf-28a8547fd13b" />
+**What are roles?** Roles decide what you're allowed to do. `itil` users work with tickets: like housekeeping in a hotel, they do the day-to-day work. Both groups got the `itil` role, **not** `itil_admin`, because that gives more permissions than needed. **Least privilege, everywhere. Always.**
 
-here we have the ticket we created (ana) and the other 15 demos ones that servicedesk gives us.
-Things to note: servicenow, creates calculates the risk but itself, so its consistent.
-There are 5 levels of urgency.
-we always work by level urgency, then oldest ones.
-The queue is worked by priority (1–5, where 1 is critical), which ServiceNow calculates from impact × urgency. Within the same priority, I pick the ticket closest to breaching its SLA. In an MSP that isn't always the oldest, because each client has different SLA times. SLAs usually have two targets: response time and resolution time.
-<img width="1910" height="976" alt="{5224208A-9FF0-4FE2-80CF-A1C7C4497CEE}" src="https://github.com/user-attachments/assets/1ddf6120-0c21-4954-bc56-0358a16a471a" />
+<img width="1914" height="744" alt="Assigning the itil role to the groups" src="https://github.com/user-attachments/assets/3125b06d-aae9-4573-ace9-8c3d1e881d2d" />
 
-while asigning to me i ran into this issue which turned out to be service's desk provisioning had put me in 2 groups at once causing this error.
-Removing me from said group fixed that error and allowed me to assign the ticket to myself.
-<img width="843" height="114" alt="image" src="https://github.com/user-attachments/assets/370a97ee-9397-423c-8aca-5923cfe10565" />
+Adding the IT technician (me) to the L1 group. Because the group has the `itil` role, every member **inherits** it.
 
-ticket assgined.
-<img width="1920" height="789" alt="{F59BBE6A-F921-476C-86B6-32D9854DD255}" src="https://github.com/user-attachments/assets/cd5749e0-787a-470e-9c0b-56d4e37a10c0" />
+<img width="1903" height="625" alt="Adding my user to the L1 group" src="https://github.com/user-attachments/assets/5e466d93-cdbd-4e79-8a33-dbbd1af2c84c" />
 
-when opening the ticket this what we see, and i'll explain in detail, trying to follow ITIL standarts and proccedures, while documenting my process on how to trouble shoot this issue.
+Checking that the role was inherited:
 
-<img width="1921" height="915" alt="{38DD39BD-ACC1-4F06-B6B4-1DEBE5D9E2F6}" src="https://github.com/user-attachments/assets/5c3b6724-39b6-4d75-8fb9-966f7aa23f77" />
-note: Compose → Work notes (yellow box): 🔒 "Only internal users can see work notes." This is for our team to tell what we/I checked, what i found, my thinking thinking
+<img width="1771" height="820" alt="Inherited itil role" src="https://github.com/user-attachments/assets/daa19e2c-a597-49ef-8249-771880c87709" />
 
+Adding an L2 support user:
 
-First run, lesson learned: my technician reply was recorded under the caller's name (Ana). Cause: I was impersonating Ana in a tab that shared the same browser session (login cookies) as my technician session, so ServiceNow correctly logged the comment as her.
+<img width="1833" height="692" alt="Adding an L2 user" src="https://github.com/user-attachments/assets/ee3e9bbf-2244-4750-b968-cdf8de31fb52" />
 
-Fix: I closed this ticket as a test and repeated the scenario using separate browsers: admin/impersonation in one, my L1 account in the other.
+> **Note:** the blue banner about a *queued* process shows that changes take time to apply. This is relevant when creating or deleting users: platforms don't always sync instantly.
 
+---
 
+## Step 6: First tickets
 
-Real-world practice: MSP technicians keep sessions separate with different browser profiles, typically one per client tenant, and often use separate admin accounts for privileged tasks. This avoids acting as the wrong user or in the wrong client's environment
-<img width="453" height="653" alt="{90465B5D-2A48-48B2-9E1A-2F3EF5251058}" src="https://github.com/user-attachments/assets/45683831-c84b-4e67-9259-7c1bab30d863" />
+This is where everything so far comes alive.
 
+### Checking the accounts work
 
-setting ups the SLAs.
-<img width="1897" height="844" alt="{E9CA1F61-0AB6-4B80-A8B3-7D39D4E5DE62}" src="https://github.com/user-attachments/assets/7f5e5531-6f3d-4a69-81d6-10e58622c289" />
+When I created my user (`oleksiy.kostenko`), I generated a password and forced a password change on first login. It works:
 
- this was the user error. So far we're setting up our lab, getting familiar with ServiceNow and such. Later in this lab, we'll make actual simulated tickets, this was just a simulation, and getting acostumed to the ITIL incident life cyctle.
- 1-logged (portal) 2-assigned (to an L1,this case me) 3- triaged (scope + priority) 4-investigation (questions, error, theory) 5- fixed (remote session with end user permission) 6-verefied (with user feedback) 7- resolved (code+ notes of what happaned)  
-According to CompITA and ITIL troubleshooting standarts my trouble shooting methodology will follow this guide: 
+<img width="443" height="609" alt="Forced password change at first login" src="https://github.com/user-attachments/assets/f458613d-98f3-4d33-9df6-70dc23800ca5" />
 
-<img width="3720" height="5900" alt="image" src="https://github.com/user-attachments/assets/20501a12-8b01-45c1-8d89-a922e20e7352" />
+What the IT support team sees (`itil`):
 
-<img width="760" height="370" alt="image" src="https://github.com/user-attachments/assets/83e4a490-2d11-41b3-9389-4ef527409b0c" />
+<img width="1920" height="1020" alt="Agent view" src="https://github.com/user-attachments/assets/4ea48266-2fc0-461a-88ac-93a8489982a7" />
 
-<img width="556" height="3805" alt="image" src="https://github.com/user-attachments/assets/09865667-16d1-4e32-aa7a-5781eb7aaca0" />
+What a normal user sees:
 
+<img width="1911" height="1001" alt="End-user portal view" src="https://github.com/user-attachments/assets/d77cdcb4-fe68-4c43-8455-c493aa1a9420" />
 
+Both views come from **role-based access control (RBAC)**. My L1 user inherits `itil` through the L1 group, so I land in the agent view and can work all tickets. Ana has no role, so she gets default end-user access: the portal and only her own tickets. Following least privilege, everyone gets the minimum access they need for their job. This protects sensitive ticket data, like the clinic's patient information. Entra ID works the same way: an L1 tech gets the *Helpdesk Administrator* role, not *Global Administrator*.
 
-Next step: SLAs, Service Level Agreements. This is what MSPs are built on.
+### INC0010001: first ticket (portal) and a lesson learned
 
-An SLA is an agreement between a service provider and a customer (the client company) that the provider must uphold. It usually sets two targets: a response time (how fast we pick up the ticket) and a resolution time (how fast we fix it), depending on the priority. For example, a critical issue must get a response within X minutes.
+Ana (Hotel Douro Vista) reports her issue through the self-service catalog (**Service Catalog → Can We Help You? → Create Incident**): her new headset isn't working. I set urgency to **Low**, because her speakers still work, so she has a workaround.
 
-SLAs use schedules, which define when the SLA clock is allowed to run. We have 3 clients with different hours:
+As she types, ServiceNow suggests matching knowledge articles, so users can often fix simple problems themselves before submitting (**ticket deflection**). Fewer simple tickets means techs have more time for complex ones. The articles shown there are written by the support team.
 
-The hotel runs 24/7, so if a ticket is opened at 2 AM and the SLA is 8h to resolve, the timer starts right away.
-The dental clinic is open Mon–Sat 09:00–19:00. If they open a ticket at 18:30, only 30 minutes count. The clock pauses at closing time and resumes at 09:00 the next day, until the ticket is resolved. If time runs out, the SLA is breached, and it keeps counting so you can see by how much.
+<img width="1920" height="578" alt="Ana submitting a ticket from the portal" src="https://github.com/user-attachments/assets/93b4ed7e-61f0-415c-826d-a7b23869949d" />
 
+Ticket created:
 
-creating schedules so SLA agreements can be properly displayed.
-In this case we are creating the schedule for accounting firm we created previously. 
-<img width="1901" height="846" alt="{6D1E62ED-0F92-48E6-BF7B-41FB6FBF6AB1}" src="https://github.com/user-attachments/assets/afdf8887-54bd-4bed-8f65-b1c8631fe1eb" />
-checking if record has succefully been applied:
+<img width="1922" height="908" alt="Ticket created" src="https://github.com/user-attachments/assets/55a406a4-d80c-4908-9daf-28a8547fd13b" />
 
-<img width="1907" height="732" alt="{C704C9DF-7D36-4CB7-8CB9-3F4D387F3B94}" src="https://github.com/user-attachments/assets/2561329e-b1f9-43ef-9f32-140d2f0d56e1" />
+Here is Ana's ticket, next to the demo tickets the instance comes with.
 
-now i'll repeat this same process for the other companies we've created.
+**How the queue is worked.** ServiceNow calculates **priority** itself from **impact × urgency**, so it's consistent. Impact and urgency have 3 levels each (High, Medium, Low). Priority has 5 (1 Critical to 5 Planning). The queue is worked by priority first. Within the same priority, I pick the ticket **closest to breaching its SLA**. In an MSP that isn't always the oldest ticket, because each client has different SLA times.
 
-setting it up for the clinic, since it works saturdays as well, i had to be more specific and correctly specify the working days.
-<img width="1886" height="610" alt="{D2EE4ED0-7197-427F-A2A4-AA951E240059}" src="https://github.com/user-attachments/assets/03440cde-d390-482d-8200-53869a2483ef" />
+<img width="1910" height="976" alt="Incident queue" src="https://github.com/user-attachments/assets/1ddf6120-0c21-4954-bc56-0358a16a471a" />
 
-setting up for the hotel, this is slightly different since it's open 24/7 their SLA agreement ticket
-<img width="1913" height="792" alt="{D51B6C3F-7462-4EC3-987A-9256A9AEA48C}" src="https://github.com/user-attachments/assets/cc8a3e01-cedb-492c-a424-08589d0d7cf0" />
+While assigning the ticket to myself, I hit this error. It turned out provisioning had put me in **2 groups at once**. Removing me from the extra group fixed it, and I could assign the ticket to myself.
 
+<img width="843" height="114" alt="Assignment error" src="https://github.com/user-attachments/assets/370a97ee-9397-423c-8aca-5923cfe10565" />
 
+Ticket assigned:
 
-setting up the SLA for the hotel (24/7)
-<img width="1897" height="844" alt="{E9CA1F61-0AB6-4B80-A8B3-7D39D4E5DE62}" src="https://github.com/user-attachments/assets/fba49ff3-28af-447e-b8d2-c9cae0f53fc1" />
+<img width="1920" height="789" alt="Ticket assigned to me" src="https://github.com/user-attachments/assets/cd5749e0-787a-470e-9c0b-56d4e37a10c0" />
 
+Opening the ticket. From here I follow ITIL practice and document my troubleshooting as I go.
 
-⏭️ Next: Step 8, SLA definitions Now to actual SLA set up.
+<img width="1921" height="915" alt="Ticket form" src="https://github.com/user-attachments/assets/5c3b6724-39b6-4d75-8fb9-966f7aa23f77" />
 
-<img width="1630" height="355" alt="{DB600A2A-E06F-46C1-818D-60AE9E4E9117}" src="https://github.com/user-attachments/assets/b596ae53-e7aa-4183-ac87-cc09a0843297" />
-<img width="1477" height="510" alt="{C69DB43A-08D1-4903-BAE6-8B17AF4FCAE3}" src="https://github.com/user-attachments/assets/b29a7787-9c96-44a1-be17-bd12a9bd99bd" />
+> **Work notes vs comments.** Compose → **Work notes** (yellow box, 🔒 "Only internal users can see work notes") is for the team: what I checked, what I found and what I think. **Comments** are visible to the customer.
 
-<img width="1902" height="790" alt="{F938179F-A3C8-41C3-BA2F-79D305F20602}" src="https://github.com/user-attachments/assets/a5f5c129-b711-4092-9255-935bc98e30d7" />
+**Lesson learned.** My technician reply was recorded under the **caller's** name (Ana).
+- **Cause:** I was impersonating Ana in a tab that shared the same browser session (login cookies) as my technician session, so ServiceNow correctly logged the comment as her.
+- **Fix:** I closed this ticket as a test and repeated the scenario with **separate browser sessions**: admin/impersonation in normal Chrome, my L1 account in an Incognito window.
+- **Real-world practice:** MSP technicians keep sessions separate with different browser profiles, often one per client tenant, and use separate admin accounts for privileged tasks. This avoids acting as the wrong user or in the wrong client's environment.
 
-<img width="1791" height="424" alt="{A2063707-DFE5-41FC-BBC5-8BBA94DF106D}" src="https://github.com/user-attachments/assets/af508ffa-ed6e-4732-9080-ebb3d7dad16e" />
+<img width="453" height="653" alt="Reply logged under the caller's name" src="https://github.com/user-attachments/assets/45683831-c84b-4e67-9259-7c1bab30d863" />
 
-<img width="1914" height="271" alt="{A8099F3E-424B-49A4-B41A-C099B8DAD399}" src="https://github.com/user-attachments/assets/ef9dc7c0-a7f7-4193-b5f3-979f0b351fa3" />
+### INC0010002: full troubleshooting case
 
+**João Pinto** (Contabilidade Ribeiro) can't open the **Z: drive** (`\\FS01\Clientes`). The error: *"The user name or password is incorrect."* *(The caller's replies were role-played.)*
 
-final result 
+I followed the **ITIL incident lifecycle**:
+1. **Logged:** portal ticket.
+2. **Assigned:** to L1 (me).
+3. **Triaged:** scope + priority.
+4. **Investigated:** questions, error, theory.
+5. **Fixed:** remote session, with the user's permission.
+6. **Verified:** with the user's feedback.
+7. **Resolved:** resolution code + notes on what happened.
 
-<img width="1917" height="964" alt="{817456F1-1527-42BA-89CC-724E0FB0B22B}" src="https://github.com/user-attachments/assets/61bd72bb-5c92-434c-a95c-5ecae4237840" />
+| CompTIA step | What I did |
+|---|---|
+| 1. Identify the problem | Asked for the exact error and a screenshot, and what changed. His colleagues can access Z: fine, so the issue is with **his account**, not the server. He had **recently changed his password**. |
+| 2. Theory | Windows was still sending the **old password** saved in Credential Manager. |
+| 3. Test | Asked permission and arranged a time for a remote session. The **FS01** entry in Credential Manager still had the old credentials. |
+| 4–5. Plan + fix | **Removed** the saved credential instead of just editing it, so no stale password is left behind (root cause, not symptom). Then remapped the drive. |
+| 6. Verify | The user confirmed Z: works again. |
+| 7. Document | State **Resolved** (not Closed, because the customer has the last word), resolution code *Solution provided*, resolution notes. |
 
+```cmd
+net use Z: /delete
+net use Z: \\FS01\Clientes /persistent:yes
+```
 
+**Priority:** portal tickets default to Impact 3. Impact 3 × Urgency 1 = **P3 Moderate**. Only one user was affected, so I confirmed the impact rather than raising it.
 
+**What I'd do differently:** the ticket waited from 11:17 to 18:03 between steps. With real SLAs, that gap would be a breach. That's exactly what Phase 2 is about.
 
-testing my SLA's 
-as we can see here the SLA time has passed so now it is breached.
- <img width="1328" height="146" alt="{C565B708-B0E0-4E7B-9C0E-82166DD3D9CB}" src="https://github.com/user-attachments/assets/d558087b-e4f0-4697-bb8f-33a0a43e1a67" />
-again one more time from the L1 perspective.
- <img width="1913" height="334" alt="{C20EA21B-2371-4200-9559-8040C190FD80}" src="https://github.com/user-attachments/assets/81635863-5a83-49f7-8792-1452185b807a" />
+My troubleshooting method (CompTIA Network+ 7 steps + ITIL + ServiceNow), which I made as a reference to use on every ticket:
 
+<img width="700" alt="L1 troubleshooting flow: CompTIA 7 steps + ITIL + ServiceNow" src="https://github.com/user-attachments/assets/20501a12-8b01-45c1-8d89-a922e20e7352" />
 
+*Simulated screen, made for this lab scenario (not a real capture):*
+
+<img width="760" height="370" alt="SIMULATED Credential Manager showing the FS01 entry" src="https://github.com/user-attachments/assets/83e4a490-2d11-41b3-9389-4ef527409b0c" />
+
+<details>
+<summary>📋 <b>INC0010002: full ticket activity (click to expand)</b></summary>
+
+<img width="556" alt="INC0010002 activity stream, newest at top" src="https://github.com/user-attachments/assets/09865667-16d1-4e32-aa7a-5781eb7aaca0" />
+
+</details>
+
+---
+
+## Phase 2: SLAs
+
+**SLAs (Service Level Agreements) are what MSPs are built on.** An SLA is an agreement between the provider and the client that the provider must uphold. It usually sets two targets, depending on priority:
+- **Response:** how fast we pick up the ticket.
+- **Resolution:** how fast we fix it.
+
+### Step 7: Schedules
+
+SLAs use **schedules**, which define *when* the SLA clock is allowed to run:
+- **The hotel runs 24/7.** If a P1 ticket is opened at 2 AM with a 4h resolution target, the timer starts right away.
+- **The dental clinic is open Mon–Sat 09:00–19:00.** If they open a ticket at 18:30, only 30 minutes count today. The clock pauses at closing time and resumes at 09:00 the next working day.
+- If time runs out, the SLA is **breached**. The clock keeps counting, so you can see by how much.
+
+Creating the schedule for the accounting firm (**System Scheduler → Schedules → Schedules**):
+
+<img width="1901" height="846" alt="Accounting firm schedule" src="https://github.com/user-attachments/assets/afdf8887-54bd-4bed-8f65-b1c8631fe1eb" />
+
+Checking the record was applied:
+
+<img width="1907" height="732" alt="Schedule entry: every weekday 09:00-18:00" src="https://github.com/user-attachments/assets/2561329e-b1f9-43ef-9f32-140d2f0d56e1" />
+
+The clinic also works on Saturdays, so instead of "Every weekday" I used **Repeats: Specific** and ticked Monday to Saturday.
+
+<img width="1886" height="610" alt="Clinic schedule Mon-Sat" src="https://github.com/user-attachments/assets/03440cde-d390-482d-8200-53869a2483ef" />
+
+The hotel is open 24/7, so its entry is **All day, Daily**.
+
+<img width="1913" height="792" alt="Hotel 24/7 schedule" src="https://github.com/user-attachments/assets/cc8a3e01-cedb-492c-a424-08589d0d7cf0" />
+
+### Step 8: SLA definitions
+
+**All → Service Level Management → SLA → SLA Definitions.** 12 SLAs: P1 and P3, Response and Resolution, for each client.
+
+| Client | P1 Response | P1 Resolution | P3 Response | P3 Resolution |
+|---|---|---|---|---|
+| Hotel Douro Vista (24/7) | 15 min | 4 h | 1 h | 24 h |
+| Clínica Dentária Sorriso (Mon–Sat) | 30 min | 4 h | 2 h | 16 h |
+| Contabilidade Ribeiro (Mon–Fri) | 30 min | 8 h | 2 h | 16 h |
+
+How each SLA is built:
+
+| Setting | Value | Why |
+|---|---|---|
+| **Start** | `Caller → Company` is *client* **AND** `Priority` is *P1/P3* | Uses the caller's company from their user record (dot-walking), which is always filled in. The ticket's own Company field can be empty. |
+| **Pause** | `State` is *On Hold* | The clock shouldn't run while we wait for the customer. |
+| **Stop (Response)** | `Assigned to` is not empty **OR** Resolved **OR** Closed | The response promise is met when a tech takes ownership. |
+| **Stop (Resolution)** | Resolved **OR** Closed | Only stops when the issue is actually fixed. |
+| **Schedule / time zone** | Client schedule, Europe/London | Clients have no time zone of their own, so it's set on the SLA. |
+
+First draft of the hotel P1 Resolution SLA. This version used the ticket's **Company** field; I later changed every SLA to **Caller → Company**:
+
+<img width="1897" height="844" alt="First draft of Hotel P1 Resolution SLA" src="https://github.com/user-attachments/assets/fba49ff3-28af-447e-b8d2-c9cae0f53fc1" />
+
+Pause and stop conditions:
+
+<img width="1630" height="355" alt="Pause condition: State is On Hold" src="https://github.com/user-attachments/assets/b596ae53-e7aa-4183-ac87-cc09a0843297" />
+
+<img width="1902" height="790" alt="Resolution SLA: pause on On Hold" src="https://github.com/user-attachments/assets/a5f5c129-b711-4092-9255-935bc98e30d7" />
+
+<img width="1791" height="424" alt="Resolution stop: Closed OR Resolved" src="https://github.com/user-attachments/assets/af508ffa-ed6e-4732-9080-ebb3d7dad16e" />
+
+<img width="1477" height="510" alt="Response stop: Assigned to is not empty OR Resolved OR Closed" src="https://github.com/user-attachments/assets/b29a7787-9c96-44a1-be17-bd12a9bd99bd" />
+
+I built the first hotel SLAs by hand, then cloned them for the other priorities and clients with **Insert and Stay** (≡ menu, top left).
+
+<img width="1914" height="271" alt="First hotel SLAs" src="https://github.com/user-attachments/assets/ef9dc7c0-a7f7-4193-b5f3-979f0b351fa3" />
+
+All 12:
+
+<img width="1917" height="964" alt="All 12 SLA definitions" src="https://github.com/user-attachments/assets/61bd72bb-5c92-434c-a95c-5ecae4237840" />
+
+### Step 9: Testing the SLAs (and finding my own mistakes)
+
+**Prep:** I deactivated ServiceNow's built-in demo SLAs (like *"Priority 1 resolution (8 hour)"*). They also start on P1 tickets, so they would have attached extra timers. I **deactivated rather than deleted** them, so the change can be reversed.
+
+**Test (INC0010003):** as my L1 user, I logged a **P1** by phone for Hotel Douro Vista: *"Hotel-wide Wi-Fi and front desk PCs offline"* (Impact 1 × Urgency 1 = P1 Critical). I left it **unassigned on purpose**, to watch the 15-minute response target run out.
+
+The response SLA **breached** after 15 minutes (128% elapsed), while the 4h resolution SLA kept running:
+
+<img width="1328" height="146" alt="Response SLA breached" src="https://github.com/user-attachments/assets/d558087b-e4f0-4697-bb8f-33a0a43e1a67" />
+
+The same ticket from the L1 perspective:
+
+<img width="1913" height="334" alt="SLA timers from the L1 view" src="https://github.com/user-attachments/assets/81635863-5a83-49f7-8792-1452185b807a" />
+
+**What the test found.** Two things didn't behave as designed:
+1. **4 timers attached instead of 2.** The hotel **P3** SLAs also attached to a **P1** ticket.
+2. **Assigning the ticket didn't stop the response timer.**
+
+So I audited all 12 SLAs one by one (start, pause and stop conditions + Active) and found **4 kinds of mistake**:
+
+| Problem | Cause | Fix |
+|---|---|---|
+| P3 SLAs starting on P1 tickets | Cloned from the P1 SLA; the priority was never changed | Changed the start condition to *Priority is 3 - Moderate* |
+| Response timers not stopping on assignment | *Assigned to is not empty* missing from the stop condition | Added it to every Response SLA |
+| A Resolution SLA stopping on assignment | *Assigned to* added to the wrong SLA type | Removed it: Resolution stops only on Resolved/Closed |
+| Hotel P1 Response switched off | Deactivated by accident with the demo SLAs | Ticked *Active* again |
+
+**Lesson:** cloning copies **everything**, mistakes included. One small error in the first SLA became the same error in several SLAs. **Test before going live**, and when you find a bug, check everything that was copied from the same source.
+
+*Next: re-test with a new ticket, including the On Hold pause.*
+
+---
+
+## Lessons learned
+
+- **Data is messy.** Use more than one filter condition.
+- **Attention to detail:** names and accents show up in every customer email.
+- **Least privilege:** `itil` through a group, not admin rights.
+- **Keep sessions separate** (admin/impersonation vs technician), or you act as the wrong person.
+- **Work notes are internal, comments go to the customer.** Check the author before posting.
+- **Resolve, don't close:** the customer has the last word.
+- **Clones copy mistakes. Test your configuration** before real tickets depend on it.
+
+## What's next
+
+- [ ] Re-test the fixed SLAs (assignment stop, On Hold pause, resolve)
+- [ ] **Connect Active Directory to ServiceNow** (LDAP + MID Server) so users sync from my DC01 lab
+- [ ] **Real break/fix tickets:** break things in my Windows 11 client VM and DC01 (locked accounts, wrong DNS, missing share permissions, DHCP/APIPA), raise tickets, fix them, document them
+- [ ] Knowledge articles, a Problem record, a Change request, a Catalog request (new starter)
+- [ ] Reports + dashboard (SLA breaches, tickets per client)
+
+---
+
+*Hands-on lab on a free ServiceNow Personal Developer Instance. NorteTech IT Services, its clients and all people and tickets are fictional. Not professional experience.*
