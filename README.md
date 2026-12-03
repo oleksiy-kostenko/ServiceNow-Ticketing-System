@@ -163,6 +163,9 @@ Real-world practice: MSP technicians keep sessions separate with different brows
 <img width="453" height="653" alt="{90465B5D-2A48-48B2-9E1A-2F3EF5251058}" src="https://github.com/user-attachments/assets/45683831-c84b-4e67-9259-7c1bab30d863" />
 
 
+setting ups the SLAs.
+<img width="1897" height="844" alt="{E9CA1F61-0AB6-4B80-A8B3-7D39D4E5DE62}" src="https://github.com/user-attachments/assets/7f5e5531-6f3d-4a69-81d6-10e58622c289" />
+
  this was the user error. So far we're setting up our lab, getting familiar with ServiceNow and such. Later in this lab, we'll make actual simulated tickets, this was just a simulation, and getting acostumed to the ITIL incident life cyctle.
  1-logged (portal) 2-assigned (to an L1,this case me) 3- triaged (scope + priority) 4-investigation (questions, error, theory) 5- fixed (remote session with end user permission) 6-verefied (with user feedback) 7- resolved (code+ notes of what happaned)  
 According to CompITA and ITIL troubleshooting standarts my trouble shooting methodology will follow this guide: 
@@ -202,7 +205,33 @@ setting up for the hotel, this is slightly different since it's open 24/7 their 
 
 
 
+setting up the SLA for the hotel (24/7)
+<img width="1897" height="844" alt="{E9CA1F61-0AB6-4B80-A8B3-7D39D4E5DE62}" src="https://github.com/user-attachments/assets/fba49ff3-28af-447e-b8d2-c9cae0f53fc1" />
+
+
 ⏭️ Next: Step 8, SLA definitions Now to actual SLA set up.
 
+<img width="1630" height="355" alt="{DB600A2A-E06F-46C1-818D-60AE9E4E9117}" src="https://github.com/user-attachments/assets/b596ae53-e7aa-4183-ac87-cc09a0843297" />
+<img width="1477" height="510" alt="{C69DB43A-08D1-4903-BAE6-8B17AF4FCAE3}" src="https://github.com/user-attachments/assets/b29a7787-9c96-44a1-be17-bd12a9bd99bd" />
+
+<img width="1902" height="790" alt="{F938179F-A3C8-41C3-BA2F-79D305F20602}" src="https://github.com/user-attachments/assets/a5f5c129-b711-4092-9255-935bc98e30d7" />
+
+<img width="1791" height="424" alt="{A2063707-DFE5-41FC-BBC5-8BBA94DF106D}" src="https://github.com/user-attachments/assets/af508ffa-ed6e-4732-9080-ebb3d7dad16e" />
+
+<img width="1914" height="271" alt="{A8099F3E-424B-49A4-B41A-C099B8DAD399}" src="https://github.com/user-attachments/assets/ef9dc7c0-a7f7-4193-b5f3-979f0b351fa3" />
+
+
+final result 
+
+<img width="1917" height="964" alt="{817456F1-1527-42BA-89CC-724E0FB0B22B}" src="https://github.com/user-attachments/assets/61bd72bb-5c92-434c-a95c-5ecae4237840" />
+
+
+
+
+testing my SLA's 
+as we can see here the SLA time has passed so now it is breached.
+ <img width="1328" height="146" alt="{C565B708-B0E0-4E7B-9C0E-82166DD3D9CB}" src="https://github.com/user-attachments/assets/d558087b-e4f0-4697-bb8f-33a0a43e1a67" />
+again one more time from the L1 perspective.
+ <img width="1913" height="334" alt="{C20EA21B-2371-4200-9559-8040C190FD80}" src="https://github.com/user-attachments/assets/81635863-5a83-49f7-8792-1452185b807a" />
 
 
