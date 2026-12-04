@@ -654,3 +654,295 @@ That last part matters for **Joiner/Mover/Leaver**: when someone leaves and IT *
 ---
 
 *Hands-on lab on a free ServiceNow Personal Developer Instance. NorteTech IT Services, its clients and all people and tickets are fictional. Not professional experience.*
+
+
+Alright now Onto the Tickets themselves! this where i'll pratice tickets, for sla, incidents, scaling, and most of all TROUBLESHOOTING! =)
+For this, i've previously create an ENTRA ID and AD lab on my home labs, i'll use these for trouble shooting, simulation of tickets.
+My goals for these tickets are mostly to demonstrate my knowledge with a ticketing system, SLA complience, network issues, vpn issues, hardware issues, log-ins, and so. Obviously as my skills level up i'll keep adding to this. So if a recruiter is reading this: I know by the time you're reading this i might have no experience, but i promise you that i'm working on the skills needed to evolve.  I just need one shot. 
+Anywho , back to the tickets!
+# 🎫 NorteTech IT Services: Break/Fix Ticket Backlog
+
+These are **15 real tickets** I'm working in my lab as an **L1 Service Desk technician**. Each fault is **actually broken** in my environment (Windows Server 2022 DC + a domain-joined Windows 11 client in VirtualBox) and then logged, worked and resolved in **ServiceNow**.
+
+| Lab piece | Role in the scenario |
+|---|---|
+| **DC01** (Windows Server 2022, AD DS, DNS) | The MSP's server and my technician workstation |
+| **VM01** (Windows 11 Enterprise, domain-joined) | The client user's PC |
+| **ServiceNow** (Personal Developer Instance) | Ticketing: incidents, SLAs, assignment groups |
+| **Clients** | 🏨 Hotel Douro Vista · 🦷 Clínica Dentária Sorriso · 📊 Contabilidade Ribeiro & Filhos |
+
+> All companies, people and emails are fictional (`.example` domains).
+
+---
+
+## 📋 Overview
+
+| # | Priority | Client | Caller | Short description | Area | Status |
+|---|---|---|---|---|---|---|
+| 01 | 🟢 P5 Planning | Clínica Dentária Sorriso | Tiago Martins | PC clock shows the wrong time | Windows settings | ⏳ Planned |
+| 02 | 🟢 P5 Planning | Clínica Dentária Sorriso | Inês Ferreira | USB pen drive not working | Group Policy | ⏳ Planned |
+| 03 | 🔵 P4 Low | Contabilidade Ribeiro & Filhos | Sofia Ribeiro | Access denied on shared folder "Faturas" | Permissions | ⏳ Planned |
+| 04 | 🔵 P4 Low | Clínica Dentária Sorriso | Pedro Lopes | New starter can't log in | Active Directory | ⏳ Planned |
+| 05 | 🟡 P3 Moderate | Hotel Douro Vista | Rui Almeida | Account locked out | Active Directory | ⏳ Planned |
+| 06 | 🟡 P3 Moderate | Clínica Dentária Sorriso | Tiago Martins | "Trust relationship" error at sign-in | Domain membership | ⏳ Planned |
+| 07 | 🟡 P3 Moderate | Hotel Douro Vista | Ana Costa | No network, PC shows "No internet" | Networking (DHCP) | ⏳ Planned |
+| 08 | 🟠 P2 High | Contabilidade Ribeiro & Filhos | Carlos Ribeiro | Ex-employee's account still active | Security / Offboarding | ⏳ Planned |
+| 09 | 🟠 P2 High | Hotel Douro Vista | Marta Sousa | Reception can't open websites | Networking (DNS) | ⏳ Planned |
+| 10 | 🔴 P1 Critical | Clínica Dentária Sorriso | Pedro Lopes | Nobody at the clinic can log in | Server / Escalation | ⏳ Planned |
+| 11 | 🟡 P3 Moderate | Contabilidade Ribeiro & Filhos | Sofia Ribeiro | PC asks for a BitLocker recovery key | BitLocker / AD | ⏳ Planned |
+| 12 | 🔵 P4 Low | Clínica Dentária Sorriso | Inês Ferreira | Can't install a program, asks for admin | Windows LAPS / UAC | ⏳ Planned |
+| 13 | 🔵 P4 Low | Hotel Douro Vista | Ana Costa | PC very slow, "disk almost full" warning | Windows performance | ⏳ Planned |
+| 14 | 🟡 P3 Moderate | Contabilidade Ribeiro & Filhos | Carlos Ribeiro | Nobody can print, jobs stuck in the queue | Printing / Print Spooler | ⏳ Planned |
+| 15 | 📦 Request | Clínica Dentária Sorriso | Pedro Lopes | New PC for a new starter | PC onboarding | ⏳ Planned |
+
+**Priority** is never chosen by hand. ServiceNow calculates it from **Impact** (how many people are affected) × **Urgency** (how fast it hurts the business):
+
+|  | Urgency 1 | Urgency 2 | Urgency 3 |
+|---|---|---|---|
+| **Impact 1** | P1 | P2 | P3 |
+| **Impact 2** | P2 | P3 | P4 |
+| **Impact 3** | P3 | P4 | P5 |
+
+---
+
+## 🟢 Ticket 01: PC clock shows the wrong time
+| Field | Value |
+|---|---|
+| **Priority** | P5 Planning (Impact 3 · Urgency 3) |
+| **Client** | Clínica Dentária Sorriso |
+| **Caller** | Tiago Martins |
+| **Contact type** | Self-service (portal) |
+| **Category** | Inquiry / Help |
+| **Area** | Windows settings |
+| **ServiceNow ref** | _INC to be added_ |
+
+> "The clock on my computer is one hour behind. It's not urgent, I just keep checking my phone for the time."
+
+---
+
+## 🟢 Ticket 02: USB pen drive not working
+| Field | Value |
+|---|---|
+| **Priority** | P5 Planning (Impact 3 · Urgency 3) |
+| **Client** | Clínica Dentária Sorriso |
+| **Caller** | Inês Ferreira |
+| **Contact type** | Self-service (portal) |
+| **Category** | Hardware |
+| **Area** | Group Policy |
+| **ServiceNow ref** | _INC to be added_ |
+
+> "I plugged in my USB pen to copy some photos from the clinic event and nothing happens. It works on my laptop at home. No rush."
+
+---
+
+## 🔵 Ticket 03: Access denied on shared folder "Faturas"
+| Field | Value |
+|---|---|
+| **Priority** | P4 Low (Impact 3 · Urgency 2) |
+| **Client** | Contabilidade Ribeiro & Filhos |
+| **Caller** | Sofia Ribeiro |
+| **Contact type** | Email |
+| **Category** | Software |
+| **Area** | Share & NTFS permissions |
+| **ServiceNow ref** | _INC to be added_ |
+
+> "Hi, I need the Faturas folder on the server for the month-end close, but it says access denied. I need it by Friday. Thanks, Sofia"
+
+---
+
+## 🔵 Ticket 04: New starter can't log in
+| Field | Value |
+|---|---|
+| **Priority** | P4 Low (Impact 3 · Urgency 2) |
+| **Client** | Clínica Dentária Sorriso |
+| **Caller** | Pedro Lopes (clinic manager) |
+| **Contact type** | Email |
+| **Category** | Inquiry / Help |
+| **Area** | Active Directory: user accounts |
+| **ServiceNow ref** | _INC to be added_ |
+
+> "Our new assistant, Nuno Teixeira, starts tomorrow. We tried his login today with the details you sent and it doesn't work. Can you check before he arrives?"
+
+---
+
+## 🟡 Ticket 05: Account locked out
+| Field | Value |
+|---|---|
+| **Priority** | P3 Moderate (Impact 3 · Urgency 1) |
+| **Client** | Hotel Douro Vista |
+| **Caller** | Rui Almeida |
+| **Contact type** | Phone |
+| **Category** | Inquiry / Help |
+| **Area** | Active Directory: account lockout |
+| **SLA** | Hotel P3: Response 1 h · Resolution 24 h |
+| **ServiceNow ref** | _INC to be added_ |
+
+> "Hi, it's Rui from reception. I came back from my break and I can't get into my PC. I think I typed my password wrong a few times and now it says my account is locked. Guests start checking in at 3!"
+
+---
+
+## 🟡 Ticket 06: "Trust relationship" error at sign-in
+| Field | Value |
+|---|---|
+| **Priority** | P3 Moderate (Impact 3 · Urgency 1) |
+| **Client** | Clínica Dentária Sorriso |
+| **Caller** | Tiago Martins |
+| **Contact type** | Phone |
+| **Category** | Software |
+| **Area** | Domain membership |
+| **SLA** | Clínica P3: Response 2 h · Resolution 16 h |
+| **ServiceNow ref** | _INC to be added_ |
+
+> "When I try to log in, it says 'The trust relationship between this workstation and the primary domain failed'. My password is right, I used it yesterday. I can't do anything."
+
+---
+
+## 🟡 Ticket 07: No network, PC shows "No internet"
+| Field | Value |
+|---|---|
+| **Priority** | P3 Moderate (Impact 3 · Urgency 1) |
+| **Client** | Hotel Douro Vista |
+| **Caller** | Ana Costa |
+| **Contact type** | Phone |
+| **Category** | Network |
+| **Area** | Networking: IP addressing / DHCP |
+| **SLA** | Hotel P3: Response 1 h · Resolution 24 h |
+| **ServiceNow ref** | _INC to be added_ |
+
+> "My computer has a little globe with 'No internet' in the corner. I can't open anything, not even the booking system. The others at the desk are working fine."
+
+---
+
+## 🟠 Ticket 08: Ex-employee's account still active
+| Field | Value |
+|---|---|
+| **Priority** | P2 High (Impact 2 · Urgency 1) |
+| **Client** | Contabilidade Ribeiro & Filhos |
+| **Caller** | Carlos Ribeiro (director) |
+| **Contact type** | Phone |
+| **Category** | Inquiry / Help |
+| **Area** | Security: offboarding (leaver) |
+| **ServiceNow ref** | _INC to be added_ |
+
+> "João Pinto left the company last Friday. Someone told me his login still works. He had access to all our client files. I need this closed today."
+
+---
+
+## 🟠 Ticket 09: Reception can't open websites
+| Field | Value |
+|---|---|
+| **Priority** | P2 High (Impact 2 · Urgency 1) |
+| **Client** | Hotel Douro Vista |
+| **Caller** | Marta Sousa (manager) |
+| **Contact type** | Phone |
+| **Category** | Network |
+| **Area** | Networking: DNS |
+| **ServiceNow ref** | _INC to be added_ |
+
+> "None of the reception computers can open the booking website. The network icon looks normal. We have a queue of guests waiting to check in!"
+
+---
+
+## 🔴 Ticket 10: Nobody at the clinic can log in
+| Field | Value |
+|---|---|
+| **Priority** | P1 Critical (Impact 1 · Urgency 1) |
+| **Client** | Clínica Dentária Sorriso |
+| **Caller** | Pedro Lopes (clinic manager) |
+| **Contact type** | Phone |
+| **Category** | Network |
+| **Area** | Server / escalation to L2 |
+| **SLA** | Clínica P1: Response 30 min · Resolution 4 h |
+| **ServiceNow ref** | _INC to be added_ |
+
+> "Nobody here can log in or open anything on the server. We have patients in the chairs. This is urgent."
+
+---
+
+## 🟡 Ticket 11: PC asks for a BitLocker recovery key
+| Field | Value |
+|---|---|
+| **Priority** | P3 Moderate (Impact 3 · Urgency 1) |
+| **Client** | Contabilidade Ribeiro & Filhos |
+| **Caller** | Sofia Ribeiro |
+| **Contact type** | Phone |
+| **Category** | Hardware |
+| **Area** | BitLocker (recovery key stored in Active Directory) |
+| **SLA** | Contabilidade P3: Response 2 h · Resolution 16 h |
+| **ServiceNow ref** | _INC to be added_ |
+
+> "My computer restarted for an update and now there's a blue screen asking for a 'BitLocker recovery key'. I've never seen this before and I can't get past it."
+
+---
+
+## 🔵 Ticket 12: Can't install a program, asks for admin
+| Field | Value |
+|---|---|
+| **Priority** | P4 Low (Impact 3 · Urgency 2) |
+| **Client** | Clínica Dentária Sorriso |
+| **Caller** | Inês Ferreira |
+| **Contact type** | Self-service (portal) |
+| **Category** | Software |
+| **Area** | Least privilege · UAC · Windows LAPS |
+| **ServiceNow ref** | _INC to be added_ |
+
+> "I need to install a video call program for patient consultations, but when I try, Windows asks for an administrator password. Can someone install it for me this week?"
+
+---
+
+## 🔵 Ticket 13: PC very slow, "disk almost full" warning
+| Field | Value |
+|---|---|
+| **Priority** | P4 Low (Impact 3 · Urgency 2) |
+| **Client** | Hotel Douro Vista |
+| **Caller** | Ana Costa |
+| **Contact type** | Email |
+| **Category** | Hardware |
+| **Area** | Windows performance & maintenance |
+| **ServiceNow ref** | _INC to be added_ |
+
+> "Hi, my computer has been really slow all week. Programs take ages to open, and today a message said the disk is almost full. I can still work, but it's painful. Thanks, Ana"
+
+---
+
+## 🟡 Ticket 14: Nobody can print, jobs stuck in the queue
+| Field | Value |
+|---|---|
+| **Priority** | P3 Moderate (Impact 2 · Urgency 2) |
+| **Client** | Contabilidade Ribeiro & Filhos |
+| **Caller** | Carlos Ribeiro (director) |
+| **Contact type** | Phone |
+| **Category** | Hardware |
+| **Area** | Printing · Print Spooler · printer deployed by GPO |
+| **SLA** | Contabilidade P3: Response 2 h · Resolution 16 h |
+| **ServiceNow ref** | _INC to be added_ |
+
+> "None of us can print. The documents just sit in the queue saying 'printing' and nothing comes out. We need to send invoices to clients today."
+
+---
+
+## 📦 Ticket 15: New PC for a new starter (Service Request)
+| Field | Value |
+|---|---|
+| **Type** | Service Request (not an incident: nothing is broken) |
+| **Client** | Clínica Dentária Sorriso |
+| **Caller** | Pedro Lopes (clinic manager) |
+| **Contact type** | Self-service (portal) |
+| **Category** | Hardware |
+| **Area** | PC onboarding: Windows install, domain join, apps, user setup |
+| **ServiceNow ref** | _RITM to be added_ |
+
+> "Nuno Teixeira joins us next week as an assistant. He needs a computer ready on his first day, with the same programs as the rest of the team and access to the clinic's shared folders."
+
+---
+
+### How each ticket is worked
+1. Logged in ServiceNow with the correct **contact type**, **impact** and **urgency**
+2. Assigned to **MSP Service Desk L1**, moved to **In Progress**
+3. **Work notes** (internal) for every check, **comments** (customer-visible) for updates
+4. **On Hold** when waiting on the customer or an approval
+5. **Escalated** to **MSP Network L2** when it's beyond L1
+6. Resolved with a **resolution code** and close notes the user can understand
+7. Linked to the affected PC as a **Configuration Item (CI)** in the CMDB
+8. Repeat issues turned into **Knowledge Base articles** so the next technician can fix them faster
+9. Write-up (cause → fix → lesson) added below each ticket as it's completed
